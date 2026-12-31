@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Studio8 — 8-Track Recorder</title>
+  <link rel="stylesheet" href="shared/styles.css">
+  <style>
+    .track-row {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      background: #14171f;
+      border: 1px solid #1e293b;
+      border-radius: 9px;
+      overflow: hidden;
+      min-height: 82px;
+    }
+    .track-ctrl {
+      padding: 8px 10px;
+      background: #181c25;
+      border-right: 1px solid #1e293b;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .track-lane {
+      position: relative;
+      background: #0d1016;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .track-lane canvas { width: 100%; height: 100%; display: block; }
+    .rms-bar { width: 22px; height: 22px; border-radius: 5px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; font-size: 10px; font-weight: 800; cursor: pointer; }
+    .clip-row { display: flex; align-items: center; gap: 6px; }
+    .badge-num { width: 20px; height: 20px; border-radius: 4px; color: #020617; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ruler-wrap { display: grid; grid-template-columns: 330px 1fr; background: #0c0e13; border: 1px solid #1e293b; border-radius: 8px; overflow: hidden; }
+    @media (max-width: 780px) {
+      .track-row, .ruler-wrap { grid-template-columns: 1fr; }
+      .track-ctrl { border-right: none; border-bottom: 1px solid #1e293b; }
+      .track-lane { height: 70px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-row">
+      <div class="brand-badge">S8</div>
+      <div>
+        <div class="brand-title">STUDIO8 — 8-TRACK RECORDER</div>
+        <div class="brand-sub">Synced with Drum Machine &amp; Track Editor</div>
+      </div>
+      <div class="status-pill">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="status-text">Ready — live-synced across tabs.</span>
+      </div>
+    </div>
+
+    <div class="nav-pills">
+      <div class="transport-deck" aria-label="Transport Controls">
+        <button class="tbtn" id="btn-rewind" title="Skip to Start (00:00)">⏮</button>
+        <button class="tbtn" id="btn-rw-5" title="Rewind 5 seconds">⏪</button>
+        <button class="tbtn tbtn-play" id="btn-play" title="Play / Resume">▶</button>
+        <button class="tbtn tbtn-pause" id="btn-pause" title="Pause">⏸</button>
+        <button class="tbtn tbtn-stop" id="btn-stop" title="Stop & Return to Start">■</button>
+        <button class="tbtn" id="btn-ff-5" title="Fast Forward 5 seconds">⏩</button>
+        <button class="tbtn" id="btn-skip-end" title="Skip to End of Song">⏭</button>
+      </div>
+      <button class="btn btn-red btn-sm" id="btn-record">● REC</button>
+      <div class="clock-box mono">
+        <div>
+          <div class="clock-lbl">TIME</div>
+          <div class="clock-val" id="clock-time">00:00.0</div>
+        </div>
+        <div>
+          <div class="clock-lbl">BPM</div>
+          <input type="number" id="input-bpm" min="40" max="240" value="120" style="width:54px;padding:2px 4px;text-align:center;" class="mono">
+        </div>
+      </div>
+      <button class="btn btn-sm" id="btn-metro">Click: OFF</button>
+      <button class="btn btn-sm" id="btn-countin">Count-In: ON</button>
+      <button class="btn btn-purple btn-sm" id="btn-open-drums">🥁 Open Drums</button>
+      <button class="btn btn-cyan btn-sm" id="btn-open-editor">🎛 Open Editor</button>
+      <button class="btn btn-amber btn-sm" id="btn-export-wav">⬇ Export .WAV</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="panel" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-sm" id="btn-mic-mon">🎙 Enable Mic</button>
+        <select id="mic-select" style="max-width:190px;"><option value="">Default Microphone</option></select>
+        <div style="width:90px;">
+          <div style="font-size:8px;color:#94a3b8;" class="mono">MIC IN</div>
+          <div class="vu-track"><div class="vu-fill" id="mic-vu"></div></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="btn btn-sm" id="btn-save-json">Save .JSON</button>
+        <button class="btn btn-sm" id="btn-load-json">Load .JSON</button>
+        <button class="btn btn-sm" id="btn-clear-all">Clear Session</button>
+      </div>
+    </div>
+
+    <input type="file" id="input-import-audio" accept="audio/*" class="hidden">
+    <input type="file" id="input-load-json" accept=".json,application/json" class="hidden">
+
+    <div class="ruler-wrap">
+      <div style="padding:6px 10px;font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;display:flex;justify-content:space-between;">
+        <span>Channel Strip (1–8)</span>
+        <span>R / M / S</span>
+      </div>
+      <div id="ruler-box" style="position:relative;height:28px;cursor:pointer;">
+        <canvas id="ruler-canvas" style="width:100%;height:100%;display:block;"></canvas>
+      </div>
+    </div>
+
+    <div id="tracks-container" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </main>
+
+  <script src="shared/audio_bus.js"></script>
+  <script src="recorder.js"></script>
+</body>
+</html>

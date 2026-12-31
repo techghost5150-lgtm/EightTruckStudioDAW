@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Studio8 Suite</title>
+  <link rel="stylesheet" href="shared/styles.css">
+  <style>
+    body { width: 260px; padding: 14px; }
+    .popup-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #181c26;
+      color: #f1f5f9;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .popup-btn:hover { background: #222836; border-color: #f59e0b; }
+    .tag { font-size: 10px; font-family: monospace; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="brand-row">
+    <div class="brand-badge">S8</div>
+    <div>
+      <div class="brand-title">STUDIO8 SUITE</div>
+      <div class="brand-sub">Modular Chrome Extension DAW</div>
+    </div>
+  </div>
+  <button class="popup-btn" id="open-recorder">
+    <span>🎙 8-Track Recorder</span>
+    <span class="tag">recorder.html</span>
+  </button>
+  <button class="popup-btn" id="open-drums">
+    <span>🥁 16-Pad Drum Machine</span>
+    <span class="tag">drums.html</span>
+  </button>
+  <button class="popup-btn" id="open-editor">
+    <span>🎛 Track Editor &amp; Mix</span>
+    <span class="tag">editor.html</span>
+  </button>
+  <div style="margin-top:10px;font-size:10px;color:#64748b;line-height:1.4;">
+    All 3 modules sync audio buffers, EQ/FX, and patterns live via IndexedDB + BroadcastChannel.
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

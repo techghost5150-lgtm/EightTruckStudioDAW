@@ -149,3 +149,36 @@ input[type="range"].pan::-webkit-slider-thumb {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
 }
 .hidden { display: none !important; }
+
+/* VCR / DVD-Style Transport Deck */
+.transport-deck {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #020617;
+  border: 1px solid #334155;
+  border-radius: 9px;
+  padding: 3px 5px;
+}
+.tbtn {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: #141925;
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.1;
+  transition: background 0.12s, border-color 0.12s, transform 0.05s;
+}
+.tbtn:hover { background: #1e293b; border-color: #475569; }
+.tbtn:active { transform: scale(0.95); }
+.tbtn-play { background: #059669; border-color: #10b981; color: #fff; padding: 4px 10px; }
+.tbtn-play:hover { background: #10b981; }
+.tbtn-play.active { background: #d97706; border-color: #fbbf24; color: #020617; }
+.tbtn-stop { background: #1e293b; border-color: #475569; color: #f8fafc; }
+.tbtn-stop:hover { background: #334155; }
+.tbtn-pause { background: #1e293b; border-color: #f59e0b; color: #fde68a; padding: 4px 9px; }
+.tbtn-pause:hover { background: #334155; }
+.tbtn-pause.active { background: #d97706; border-color: #fde68a; color: #020617; }

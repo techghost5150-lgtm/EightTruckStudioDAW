@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Studio8 Modular DAW Suite",
+  "version": "1.0.0",
+  "description": "Modular 8-Track Recorder, 16-Pad Drum Machine & Sampler, and Track Editor linked together with live cross-tab sync.",
+  "action": {
+    "default_title": "Studio8 DAW Suite",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "storage",
+    "tabs"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["recorder.html", "drums.html", "editor.html", "shared/*"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
