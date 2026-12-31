@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Studio8 — Track Editor &amp; Mixdown Arranger</title>
+  <link rel="stylesheet" href="shared/styles.css">
+  <style>
+    .editor-top-grid {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    .tracks-list-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .track-chip-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: #0d1016;
+      border: 1px solid #1e293b;
+      cursor: grab;
+      transition: border-color 0.12s, background 0.12s, transform 0.06s;
+    }
+    .track-chip-card:active { cursor: grabbing; }
+    .track-chip-card:hover { background: #161b26; border-color: #475569; }
+    .track-chip-card.active {
+      border-color: #fbbf24;
+      background: #1a2030;
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.35);
+    }
+    .track-badge {
+      width: 22px; height: 22px; border-radius: 5px;
+      color: #020617; font-size: 11px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .mix-pill {
+      font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 4px;
+      border: 1px solid #334155; cursor: pointer;
+    }
+    .mix-pill.on { background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #6ee7b7; }
+    .mix-pill.off { background: #0f172a; border-color: #334155; color: #64748b; }
+
+    /* Main Final Mixdown Drop Zone */
+    .mixdown-zone {
+      background: #0b0e14;
+      border: 2px dashed #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .mixdown-zone.drag-over {
+      border-color: #fbbf24;
+      background: rgba(245, 158, 11, 0.08);
+    }
+    .mixdown-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 28px;
+      align-items: center;
+    }
+    .mix-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #141925;
+      border: 1px solid #334155;
+      font-size: 11px;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+    .mix-item button {
+      background: none; border: none; color: #94a3b8; cursor: pointer;
+      font-size: 12px; line-height: 1; padding: 0 2px;
+    }
+    .mix-item button:hover { color: #f87171; }
+    .mixdown-canvas-wrap {
+      position: relative;
+      height: 62px;
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 7px;
+      overflow: hidden;
+    }
+    .mixdown-canvas-wrap canvas { width: 100%; height: 100%; display: block; }
+
+    .rack-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .sub-panel { background: #0c0e13; border: 1px solid #1e293b; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .eq-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 10px; }
+    .wf-wrap { position: relative; height: 150px; background: #020617; border: 1px solid #1e293b; border-radius: 8px; overflow: hidden; cursor: crosshair; }
+    .wf-wrap canvas { width: 100%; height: 100%; display: block; }
+    @media (max-width: 960px) {
+      .editor-top-grid { grid-template-columns: 1fr; }
+      .rack-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-row">
+      <div class="brand-badge" style="background:linear-gradient(135deg,#06b6d4,#3b82f6);color:#fff;">EQ</div>
+      <div>
+        <div class="brand-title">STUDIO8 — TRACK EDITOR &amp; MIXDOWN</div>
+        <div class="brand-sub">Click any track to edit • Drag tracks into the Final Mixdown lane</div>
+      </div>
+      <div class="status-pill">
+        <span class="status-dot" style="background:#38bdf8;"></span>
+        <span id="e-status">All 8 tracks loaded.</span>
+      </div>
+    </div>
+
+    <div class="nav-pills">
+      <button class="btn btn-green btn-sm" id="btn-preview">▶ Preview Sel</button>
+      <button class="btn btn-sm" id="btn-sel-all">Select All</button>
+      <button class="btn btn-sm" id="btn-undo" disabled>Undo</button>
+      <button class="btn btn-sm" id="btn-redo" disabled>Redo</button>
+      <button class="btn btn-sm" id="btn-export-stem">Export Stem .WAV</button>
+      <button class="btn btn-purple btn-sm" id="btn-open-drums">🥁 Open Drums</button>
+      <button class="btn btn-cyan btn-sm" id="btn-open-recorder">🎙 Open Recorder</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- TOP TWO-COLUMN LAYOUT: ALL 8 TRACKS LIST + EDITOR & FINAL MIXDOWN -->
+    <div class="editor-top-grid">
+      <!-- LEFT: ALL 8 TRACKS RIGHT IN FRONT OF YOU (DRAGGABLE) -->
+      <aside class="panel tracks-list-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">
+          <span style="font-size:11px;font-weight:800;color:#e2e8f0;text-transform:uppercase;">All 8 Tracks</span>
+          <span style="font-size:10px;color:#94a3b8;">Click • Drag to Mix</span>
+        </div>
+        <div id="all-tracks-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+        <div style="display:flex;gap:6px;margin-top:4px;">
+          <button class="btn btn-sm" id="btn-mix-add-all" style="flex:1;">+ Add All</button>
+          <button class="btn btn-sm" id="btn-mix-clear-all" style="flex:1;">Clear Mix</button>
+        </div>
+      </aside>
+
+      <!-- RIGHT: ACTIVE TRACK WAVEFORM + MAIN FINAL MIXDOWN DROP ZONE -->
+      <div style="display:flex;flex-direction:column;gap:12px;min-width:0;">
+        <!-- Active Track Waveform Editor -->
+        <div class="panel" style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;font-size:11px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span id="active-track-badge" class="track-badge mono" style="background:#38bdf8;">1</span>
+              <span id="active-track-title" style="font-size:13px;font-weight:800;color:#f8fafc;">Track 1</span>
+            </div>
+            <span id="sel-readout" class="mono" style="color:#fbbf24;">Selection: 0.00s – 0.00s</span>
+          </div>
+          <div class="wf-wrap" id="wf-wrap">
+            <canvas id="wf-canvas"></canvas>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button class="btn btn-sm" id="btn-trim">Trim / Crop</button>
+              <button class="btn btn-sm" id="btn-cut">Cut / Delete</button>
+              <button class="btn btn-sm" id="btn-silence">Silence</button>
+              <button class="btn btn-sm" id="btn-fadein">Fade In</button>
+              <button class="btn btn-sm" id="btn-fadeout">Fade Out</button>
+              <button class="btn btn-sm" id="btn-reverse">Reverse</button>
+              <button class="btn btn-purple btn-sm" id="btn-dup">Duplicate Loop</button>
+              <button class="btn btn-cyan btn-sm" id="btn-normalize">Normalize</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;font-size:11px;" class="mono">
+              Start (s): <input type="number" id="inp-offset" min="0" step="0.05" value="0.00" style="width:68px;">
+              <button class="btn btn-sm" id="btn-save-sync">Save &amp; Sync</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MAIN FINAL MIXDOWN TRACK (DROP ZONE FOR ALL 8 TRACKS) -->
+        <div class="mixdown-zone" id="mixdown-drop-zone">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <div style="font-size:12px;font-weight:800;color:#fbbf24;text-transform:uppercase;letter-spacing:0.03em;">
+                Main Final Mixdown Track
+              </div>
+              <div style="font-size:10px;color:#94a3b8;">
+                Drag any track from the left panel and drop it here to include it in the master mixdown.
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button class="btn btn-green btn-sm" id="btn-play-mixdown">▶ Play Final Mix</button>
+              <button class="btn btn-sm" id="btn-stop-mixdown">■ Stop</button>
+              <button class="btn btn-amber btn-sm" id="btn-render-mixdown">⬇ Render Final .WAV</button>
+            </div>
+          </div>
+
+          <div class="mixdown-chips" id="mixdown-chips"></div>
+
+          <div class="mixdown-canvas-wrap">
+            <canvas id="mixdown-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHANNEL EQ / DYNAMICS / ENVELOPES RACK -->
+    <div class="rack-grid">
+      <div class="sub-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:11px;font-weight:700;color:#22d3ee;text-transform:uppercase;">3-Band Channel EQ</span>
+          <button class="btn btn-cyan btn-sm" id="btn-eq-toggle">EQ: ON</button>
+        </div>
+        <div class="eq-grid mono">
+          <label>LOW <span id="v-low">0dB</span><input type="range" id="s-low" class="pan" min="-15" max="15" step="0.5" value="0" style="width:100%;margin-top:4px;"></label>
+          <label>MID <span id="v-mid">0dB</span><input type="range" id="s-mid" class="pan" min="-15" max="15" step="0.5" value="0" style="width:100%;margin-top:4px;"></label>
+          <label>HIGH <span id="v-high">0dB</span><input type="range" id="s-high" class="pan" min="-15" max="15" step="0.5" value="0" style="width:100%;margin-top:4px;"></label>
+        </div>
+      </div>
+
+      <div class="sub-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:11px;font-weight:700;color:#c084fc;text-transform:uppercase;">Dynamics &amp; Space</span>
+          <button class="btn btn-sm" id="btn-comp-toggle">Comp: OFF</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:10px;" class="mono">
+          <label>REVERB <span id="v-rev">0%</span><input type="range" id="s-rev" class="pan" min="0" max="1" step="0.02" value="0" style="width:100%;margin-top:4px;"></label>
+          <label>COMP <span id="v-comp">50%</span><input type="range" id="s-comp" class="pan" min="0" max="1" step="0.05" value="0.5" style="width:100%;margin-top:4px;"></label>
+        </div>
+      </div>
+
+      <div class="sub-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:11px;font-weight:700;color:#fbbf24;text-transform:uppercase;">Track Gain &amp; Envelopes</span>
+          <label style="font-size:10px;color:#34d399;font-weight:700;cursor:pointer;"><input type="checkbox" id="chk-mix" checked> In Mixdown</label>
+        </div>
+        <div class="eq-grid mono">
+          <label>TRIM <span id="v-gain">0dB</span><input type="range" id="s-gain" class="pan" min="-18" max="12" step="0.5" value="0" style="width:100%;margin-top:4px;"></label>
+          <label>FADE IN <span id="v-fi">0.0s</span><input type="range" id="s-fi" class="pan" min="0" max="5" step="0.1" value="0" style="width:100%;margin-top:4px;"></label>
+          <label>FADE OUT <span id="v-fo">0.0s</span><input type="range" id="s-fo" class="pan" min="0" max="5" step="0.1" value="0" style="width:100%;margin-top:4px;"></label>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="shared/audio_bus.js"></script>
+  <script src="editor.js"></script>
+</body>
+</html>
